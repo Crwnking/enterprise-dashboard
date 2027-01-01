@@ -1,8 +1,8 @@
 /** Made-up suppliers and deliveries. */
-import type { Product } from "../catalogue";
+import type { Option, Product } from "../catalogue";
 import { addDays, londonToday } from "../home";
 import { LoadError } from "../load";
-import { costOf, nameOf, pence, whole, type Delivery, type DeliveryLine, type Draft, type Purchasing, type Saved, type Supplier } from "../purchasing";
+import { costOf, nameOf, pence, whole, type Delivery, type DeliveryLine, type Draft, type Purchasing, type Saved, type StockSaid, type Supplier } from "../purchasing";
 import { addStock, shelf } from "./catalogue";
 import { pretending } from "./choice";
 
@@ -37,15 +37,23 @@ const supplierCalled = (m: Purchasing, name: string, vat: boolean | null): Suppl
   m.suppliers = [...m.suppliers, s].sort((a, b) => a.name.localeCompare(b.name));
   return s;
 };
+const countedOn = (o: Option) => (o.counted ? londonToday(new Date(o.counted)) : "");
+/** What a delivery does to an item's stock. A count made since the goods came already has them in it, so nothing is added to that. */
+function stockSaid(d: Draft, o: Option): StockSaid {
+  if (d.on_shelf) return "on_shelf";
+  if (!o.tracked) return "not_tracked";
+  if (o.onHand === null) return "not_counted";
+  return countedOn(o) > d.day || (countedOn(o) === d.day && d.counted[o.id]) ? "counted_since" : "added";
+}
 /** Saved in the demo alone: stock goes up on the Stock page, and the costs on Pricing follow. */
 export function bookDelivery(d: Draft, products: Product[]): Saved {
   const m = (made ??= start()), had = m.deliveries.find((x) => x.id === d.id);
   if (had) return said(had);          // sent twice, saved once
   const find = (id: string) => products.flatMap((p) => p.options.map((o) => ({ p, o }))).find((x) => x.o.id === id)!;
-  const same = d.on_shelf ? [] : [...new Set(d.lines.map((l) => l.option))].filter((o) => { const c = find(o).o.counted; return c && londonToday(new Date(c)) === d.day && d.counted[o] === undefined; });
+  const same = d.on_shelf ? [] : [...new Set(d.lines.map((l) => l.option))].filter((id) => { const { o } = find(id); return o.tracked && countedOn(o) === d.day && d.counted[id] === undefined; });
   if (same.length) throw new LoadError("counted on the day it came", true, "counted_that_day", JSON.stringify(same));
   const s = supplierCalled(m, d.supplier, d.includes_vat);
-  const lines = d.lines.map((l): DeliveryLine => { const { p, o } = find(l.option), c = costOf(d, o)!; return { option: o.id, title: nameOf(p, o), packs: whole(l.packs)!, pack_size: whole(l.size)!, pack_pence: pence(l.price)!, vat: d.includes_vat ? l.vat ?? o.vat : null, item_pence: c.item, stock: d.on_shelf ? "on_shelf" : o.onHand === null ? "not_counted" : d.counted[l.option] ? "counted_since" : "added" }; });
+  const lines = d.lines.map((l): DeliveryLine => { const { p, o } = find(l.option), c = costOf(d, o)!; return { option: o.id, title: nameOf(p, o), packs: whole(l.packs)!, pack_size: whole(l.size)!, pack_pence: pence(l.price)!, vat: d.includes_vat ? l.vat ?? o.vat : null, item_pence: c.item, stock: stockSaid(d, o) }; });
   s.includes_vat = d.includes_vat;
   m.packs = [...m.packs.filter((x) => x.supplier !== s.id || !lines.some((l) => l.option === x.option)), ...lines.map((l) => ({ supplier: s.id, option: l.option, size: l.pack_size }))];
   m.bought_from = { ...Object.fromEntries(lines.map((l) => [find(l.option).p.id, s.id])), ...m.bought_from };
@@ -70,7 +78,9 @@ function said(d: Delivery): Saved {
 export function undoDelivery(id: string): Saved {
   const m = (made ??= start()), was = m.deliveries.find((d) => d.id === id)!;
   if (was.undone_at) return said(was);
-  addStock(added(was, -1));
+  // a count made since the delivery was saved is what is really on the shelf, so it stands
+  const since = new Set(shelf().products.flatMap((p) => p.options).filter((o) => o.counted && o.counted >= was.saved_at).map((o) => o.id));
+  addStock(new Map([...added(was, -1)].filter(([o]) => !since.has(o))));
   m.deliveries = m.deliveries.map((d) => (d.id === id ? { ...d, undone_at: new Date().toISOString() } : d));
   return said(m.deliveries.find((d) => d.id === id)!);
 }

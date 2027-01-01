@@ -14,7 +14,7 @@ const FEW = 5;
 export function SalesBehind({ ask, see, title, back }: { ask: Ask; see: See; title: string; back: () => string }) {
   const [got, setGot] = useState<Behind | null>(null), [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null), navigate = useNavigate();
-  const here = useRef(true);
+  const here = useRef(true), leaving = useRef(false);
   const more = useCallback((had: Behind | null) => {
     setBusy(true); setError(null);
     moreBehind(ask, see, had)
@@ -33,8 +33,8 @@ export function SalesBehind({ ask, see, title, back }: { ask: Ask; see: See; tit
   for (const s of got?.rows ?? []) { const d = londonToday(new Date(s.at)); days.set(d, [...(days.get(d) ?? []), s]); }
   return (
     <div className="behind">
-      {/* Opened from the page: Back does the same, so it isn't left in the history twice. */}
-      <Link className="btn small" to={back()} replace onClick={(e) => { if (window.history.state?.idx > 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); navigate(-1); } }}><Icon name="left" size={16} /> Back to sales</Link>
+      {/* Opened from the page: Back does the same, so it isn't left in the history twice. Pressed twice, it still goes back once. */}
+      <Link className="btn small" to={back()} replace onClick={(e) => { if (window.history.state?.idx > 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); if (!leaving.current) { leaving.current = true; setTimeout(() => { leaving.current = false; }, 500); navigate(-1); } } }}><Icon name="left" size={16} /> Back to sales</Link>
       <h1 ref={heading} tabIndex={-1}>{title}</h1>
       <p className="sub muted">
         {[see.kind !== "days" && rangeWords(from, to), ask.channel !== "all" && `${CHANNEL_NAME[ask.channel]} only`].filter(Boolean).map((w) => `${w}. `)}

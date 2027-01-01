@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { App } from "../App";
 import { needsReorder, stockCounts, stockState, type Option } from "../lib/catalogue";
@@ -126,6 +126,20 @@ describe("Stock, Products and Sync in the demo", () => {
     window.history.back();
     await waitFor(() => expect(main.queryByRole("button", { expanded: true })).toBeNull());
     expect(window.location.pathname + window.location.search).toBe("/stock?show=low");
+  });
+
+  it("pressing close twice goes back once, and a later press still works", async () => {
+    const main = at("/stock?show=low");
+    await main.findByRole("heading", { name: "Stock" });
+    const row = list(main).getAllByRole("button")[1]!;
+    fireEvent.click(row);
+    const went = vi.spyOn(window.history, "go").mockImplementation(() => {});      // a Back that is slow to happen
+    fireEvent.click(row); fireEvent.click(row);
+    expect(went).toHaveBeenCalledTimes(1);
+    await new Promise((r) => setTimeout(r, 600));
+    fireEvent.click(row);
+    expect(went).toHaveBeenCalledTimes(2);
+    went.mockRestore();
   });
 
   it("a reload with an item open far down the list still shows it", async () => {

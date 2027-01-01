@@ -1,5 +1,7 @@
 /** What is saved in the demo changes the demo, everywhere it shows, and nothing leaves the device. */
 import { expect, it, vi } from "vitest";
+import { savedDraft, saveDraft } from "../lib/draft";
+import { addDays, londonToday } from "../lib/home";
 import { newDraft } from "../lib/purchasing";
 import { fromLondon } from "../lib/demo/sales";
 import { source } from "../lib/source";
@@ -55,5 +57,31 @@ it("says the same about the website after a count as the Sync page does", async 
     await source.setStockSharing(on);
     expect((await source.sync()).sharing?.enabled).toBe(on);
     expect((await source.saveCount("p0-0", "demo", 4, "k")).sent).toBe(on);
+  }
+});
+
+const bring = async (id: string, option: string, day: string) => source.saveDelivery({ ...newDraft(), id, day, supplier: "Example Wholesale", lines: [{ key: "a", option, packs: "1", size: "20", price: "5", vat: 2000 }] }, (await source.catalogue()).products);
+it("adds nothing for a delivery that came before the last count, or for something whose stock isn't tracked", async () => {
+  await source.saveCount("p12-0", null, 30, "key");
+  expect((await bring("early", "p12-0", addDays(londonToday(), -7))).stock).toEqual({ counted_since: 1 });
+  expect((await one("p12-0")).option.onHand).toBe(30);
+  const tea = (await options()).find((x) => !x.option.tracked)!.option;
+  expect((await bring("tea", tea.id, londonToday())).stock).toEqual({ not_tracked: 1 });
+  expect((await one(tea.id)).option.onHand).toBe(tea.onHand);
+});
+it("leaves a count made since alone when a delivery is undone", async () => {
+  const id = (await options()).find((x) => x.option.tracked && x.option.onHand !== null && !x.option.counted)!.option.id;
+  expect((await bring("mistake", id, londonToday())).stock).toEqual({ added: 1 });
+  await source.saveCount(id, null, 25, "key");
+  await source.undoDelivery("mistake");
+  expect((await one(id)).option.onHand).toBe(25);
+});
+it("drops a damaged half-typed delivery, and keeps a whole one", () => {
+  const whole = { ...newDraft(), supplier: "Example Wholesale", lines: [{ key: "a", option: "p3-0", packs: "2", size: "", price: "3.", vat: null }] };
+  saveDraft(whole);
+  expect(savedDraft()).toEqual(whole);
+  for (const bad of ["{", "[]", "{}", '{"lines":[]}', JSON.stringify({ ...whole, lines: [null] }), JSON.stringify({ ...whole, counted: null }), JSON.stringify({ ...whole, supplier: 5 })]) {
+    localStorage.setItem("enterprise-dashboard.delivery", bad);
+    expect(savedDraft(), bad).toBeNull();
   }
 });

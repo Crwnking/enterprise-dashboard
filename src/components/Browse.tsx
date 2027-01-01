@@ -64,11 +64,13 @@ export function Browse<T extends BrowseRow>({ rows, filters, noun, columns, face
   const [slide, setSlide] = useState(false);
   /** The item being closed keeps its row until it has rolled up, even when it no longer fits the filter. */
   const [closing, setClosing] = useState<string | null>(null);
+  /** Going back takes a moment, and a second press in it would go back again, out of the page. */
+  const leaving = useRef(false);
   const toggle = (key: string, byPointer = false) => {
     setSlide(byPointer && open === null);
     setClosing(open);
     if (open !== key) setParams((p) => { p.set("item", key); return p; }, { replace: open !== null, state: open === null || madeByOpening ? OPENED : null });
-    else if (madeByOpening) navigate(-1);
+    else if (madeByOpening) { if (!leaving.current) { leaving.current = true; setTimeout(() => { leaving.current = false; }, 500); navigate(-1); } }
     else setParams((p) => { p.delete("item"); return p; }, { replace: true });
   };
 
