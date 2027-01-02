@@ -26,7 +26,7 @@ export function BookIn() {
   const done = useRef<HTMLHeadingElement>(null);
   const change = (next: Partial<Draft>) => {
     setError(null); setClash(false);
-    if (next.day) { setSameDay([]); next = { ...next, counted: {} }; }
+    if (next.day !== undefined) { setSameDay([]); next = { ...next, counted: {} }; }   // also when it is cleared: the question is about that day
     setD((was) => ({ ...was, ...next }));
   };
   useEffect(() => { if (!saved) saveDraft(d.lines.length || d.supplier || d.reference ? d : null); }, [d, saved]);

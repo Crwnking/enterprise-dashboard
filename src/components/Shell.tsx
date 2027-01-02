@@ -98,7 +98,7 @@ export function LostCounts() {
     <div className="error lost" role="alert">
       <div>
         <p>{typed ? `Typed but not saved. Save count wasn't pressed for:` : lost.length === 1 ? "This count may not have been saved. Count it again:" : "These counts may not have been saved. Count them again:"}</p>
-        <ul>{lost.map((l) => <li key={l.id}><Link to={`/stock?item=${encodeURIComponent(l.id)}`}>{l.name}</Link>, {l.qty.toLocaleString("en-GB")}</li>)}</ul>
+        <ul>{lost.map((l) => <li key={l.id}><Link to={`/stock?${new URLSearchParams({ item: l.id })}`}>{l.name}</Link>, {l.qty.toLocaleString("en-GB")}</li>)}</ul>
       </div>
       <button className="icon-btn plain" aria-label="Close this message" onClick={() => clearLost()}><Icon name="close" size={18} /></button>
     </div>

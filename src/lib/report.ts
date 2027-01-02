@@ -23,7 +23,7 @@ const spanAt = (by: Span["by"], on: string): Span => { const a = askOf(new URLSe
 export function finished(by: Span["by"], n: number, today = londonToday()): Span[] {
   const out: Span[] = [];
   let on = today;
-  for (let s = spanAt(by, on); out.length < n && s.from >= FIRST_DAY; on = addDays(s.from, -1), s = spanAt(by, on)) if (s.to < today) out.push(s);
+  for (let s = spanAt(by, on); out.length < n && on >= FIRST_DAY && s.from >= FIRST_DAY; on = addDays(s.from, -1), s = spanAt(by, on)) if (s.to < today) out.push(s);
   return out;
 }
 /** The one in the address, or null when it isn't a finished week or month. */

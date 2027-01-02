@@ -70,15 +70,12 @@ const categoryByCode = new Map(CATEGORIES.map((c) => [c.code, c]));
 const departmentByCode = new Map(DEPARTMENTS.map((d) => [d.code, d]));
 
 export function getCategory(code: string): Category {
-  const c = categoryByCode.get(code);
-  if (!c) throw new Error(`Unknown category code: ${code}`);
-  return c;
+  return categoryByCode.get(code) ?? { code, name: "Unknown category" };   // one product from your data must never stop a page
 }
 
 export function departmentOf(categoryCode: string): Department {
-  const d = departmentByCode.get(categoryCode.slice(0, 2));
-  if (!d) throw new Error(`No department for category code: ${categoryCode}`);
-  return d;
+  const code = categoryCode.slice(0, 2);
+  return departmentByCode.get(code) ?? { code, name: "Unknown" };
 }
 
 /** "Plants & Growing › Pots & Planters" */

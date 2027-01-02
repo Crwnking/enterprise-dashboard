@@ -68,7 +68,8 @@ The demo in [`src/lib/demo`](src/lib/demo) is a complete example. You can start 
 - Change the shop's name in `src/lib/shop.ts`, its categories in `src/lib/taxonomy.ts`, and the first day of its records
   (`FIRST_DAY`) in `src/lib/sales.ts`.
 
-There is no sign-in. If your data is private, your own server has to check who is asking. Never put a secret key in this
+There is no sign-in. If you add one, call `clearCopies()` (`src/lib/copies.ts`) when somebody signs out, then reload the
+page, or the next person sees what they left. If your data is private, your own server has to check who is asking. Never put a secret key in this
 app: anyone who can open it can read everything in it.
 
 The dates, money and VAT are for the UK, and days follow London time. The VAT rates in the demo are examples, not advice.

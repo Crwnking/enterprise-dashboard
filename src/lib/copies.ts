@@ -1,8 +1,11 @@
 /**
  * The last answer to each page, kept in this browser so the app still opens without the internet. The demo needs none:
- * its numbers are made on the device. If your data source has people signing in, call clearCopies() when one signs out.
+ * its numbers are made on the device. If your data source has people signing in, call clearCopies() when one
+ * signs out, then reload the page: the product list is also held in memory until then.
  */
+import { saveDraft } from "./draft";
 import { LoadError } from "./load";
+import { forgetCounts } from "./lost";
 import { source } from "./source";
 
 export interface Result<T> {
@@ -40,6 +43,9 @@ export async function readWithCopy<T>(page: string | null, key: string, read: ()
   }
 }
 
+/** Everything of one person's: the copies, a half-typed delivery and unsaved counts. How the app looks stays. */
 export function clearCopies() {
+  saveDraft(null);
+  forgetCounts();
   for (const k of Object.keys(localStorage)) if (k.startsWith(KEY)) localStorage.removeItem(k);
 }

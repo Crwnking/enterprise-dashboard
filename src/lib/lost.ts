@@ -66,6 +66,8 @@ export const countSaved = (id: string, turn: number) => { done.set(id, Math.max(
   if (stored().lost.some((x) => x.id === id && !later.has(key(x)))) write((now) => ({ ...now, lost: now.lost.filter((x) => x.id !== id || later.has(key(x))) }));
   if (lost.some((x) => x.id === id && x.turn < turn)) set(lost.filter((x) => x.id !== id || x.turn > turn)); };
 export const clearLost = () => set([]);
+/** For signing out: also what is still being typed, here or in another tab. */
+export const forgetCounts = () => { typing.clear(); show([]); localStorage.removeItem(KEEP); };
 export const useLost = () => useSyncExternalStore((f) => { watching.add(f); return () => { watching.delete(f); }; }, () => lost);
 
 // Each open tab holds a lock of its own, which the browser lets go of when the tab closes or crashes.

@@ -86,12 +86,13 @@ export function Home() {
   const bestOut = products ? products.flatMap((p) => p.options).filter(bestSellerOut).length : null;
   /** The last finished week, once it could be checked. */
   const [checked, setChecked] = useState<{ from: string; drop: Drop | null } | null>(null);
-  const weekFrom = finished("week", 1, today)[0]!.from, drop = checked?.from === weekFrom ? checked.drop : undefined;
+  const weekFrom = finished("week", 1, today)[0]?.from, drop = weekFrom && checked?.from === weekFrom ? checked.drop : undefined;
   /** Asked again with each new set of figures until there is an answer: on a Monday the last sales may still be coming in. */
   const again = drop === undefined ? result : null, asking = useRef(false);
   useEffect(() => {
-    const week = finished("week", 1, londonToday())[0]!;
-    if (!again || week.from !== weekFrom || asking.current) return;
+    const week = finished("week", 1, londonToday())[0];
+    // A shop that has only just started has no four weeks to compare with yet.
+    if (!again || !week || !weekFrom || week.from !== weekFrom || dropAsk(week).by !== "dates" || asking.current) return;
     asking.current = true;
     readSales(dropAsk(week)).then((d) => { const found = weekDrop(d, week, Date.now()); if (found !== undefined) setChecked({ from: weekFrom, drop: found }); }).catch(() => {}).finally(() => { asking.current = false; });
   }, [weekFrom, again]);
